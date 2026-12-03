@@ -1,6 +1,7 @@
 // Match data may fall back to local demo content on non-auth backend errors.
 // Authentication is handled separately and never falls back to a local account.
 import axios from "axios";
+import { API_BASE_URL } from "./apiBase";
 import demoFile from "../data/demo_matches.json";
 import factsFile from "../data/cricket_facts.json";
 import {
@@ -11,9 +12,8 @@ import type {
   AskResponse, CatchupResponse, ChatMessage, DemoFile, FactsResponse, Level, Match, MatchBundle, SimplifyResponse, SummaryResponse, WinProbabilityResponse,
 } from "../types";
 
-const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
-const http = BASE ? axios.create({
-  baseURL: BASE.replace(/\/$/, ""),
+const http = API_BASE_URL ? axios.create({
+  baseURL: API_BASE_URL.replace(/\/$/, ""),
   timeout: 20000,
   withCredentials: true,
 }) : null;

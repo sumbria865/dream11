@@ -446,6 +446,23 @@ def test_invalid_session_cookie_is_rejected(api_client):
     assert response.status_code == 401
 
 
+def test_session_cookie_with_invalid_signature_is_rejected(api_client):
+    header, payload, signature = auth._create_token("user-id", "session-id").split(".")
+    replacement = "A" if signature[0] != "A" else "B"
+    api_client.cookies.set(
+        auth.SESSION_COOKIE,
+        f"{header}.{payload}.{replacement}{signature[1:]}",
+        path="/api",
+    )
+    assert api_client.get("/api/auth/me").status_code == 401
+
+
+def test_expired_session_cookie_is_rejected(api_client):
+    expired_token = auth._create_token("user-id", "session-id", now=0)
+    api_client.cookies.set(auth.SESSION_COOKIE, expired_token, path="/api")
+    assert api_client.get("/api/auth/me").status_code == 401
+
+
 def test_account_endpoints_report_missing_database(api_client, monkeypatch):
     monkeypatch.setattr(auth, "get_database", lambda: None)
     response = api_client.post(

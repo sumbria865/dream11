@@ -124,10 +124,11 @@ clearly reported rather than estimated.
 ### Deploying frontend on Vercel with the Render backend
 
 The Vercel rewrite in `frontend/vercel.json` sends `/api/*` requests through
-the frontend's own origin to the Render API. This is important because browser
-session cookies otherwise may be blocked between the separate Vercel and
-Render sites. In Vercel, set `VITE_API_URL` to `/api` for Production and
-Preview, then redeploy. On Render, set `AUTH_COOKIE_SECURE=true` and
+the frontend's own origin to the Render API. Production frontend builds always
+use this same-origin `/api` route, even if a stale `VITE_API_URL` value still
+points directly at Render. This keeps the HttpOnly session cookie on the
+frontend's origin. For local development, set `VITE_API_URL` to the local
+FastAPI URL. On Render, set `AUTH_COOKIE_SECURE=true` and
 `PUBLIC_APP_URL` to the exact Vercel site URL; add that same URL to
 `CORS_ORIGINS` if making direct cross-origin API calls. Keep `AUTH_SECRET`,
 MongoDB URI, and provider credentials only in Render's environment settings.

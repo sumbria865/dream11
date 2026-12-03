@@ -1,4 +1,5 @@
 import axios from "axios";
+import { API_BASE_URL } from "./apiBase";
 
 export interface AuthUser {
   id: string;
@@ -8,10 +9,9 @@ export interface AuthUser {
   verification_email_sent?: boolean;
 }
 
-const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
-const http = BASE
+const http = API_BASE_URL
   ? axios.create({
-      baseURL: BASE.replace(/\/$/, ""),
+      baseURL: API_BASE_URL.replace(/\/$/, ""),
       timeout: 20000,
       withCredentials: true,
     })
