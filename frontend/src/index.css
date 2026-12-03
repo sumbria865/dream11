@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Exact palette from the product brief */
+  --color-bg: #0b1020;
+  --color-bg2: #111827;
+  --color-card: #172033;
+  --color-lime: #a3ff12;
+  --color-cyan: #22d3ee;
+  --color-ink: #f8fafc;
+  --color-mute: #94a3b8;
+  --color-line: #263449;
+  --color-danger: #f87171;
+  --color-warn: #fbbf24;
+  --color-ok: #4ade80;
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+:focus-visible { outline: 2px solid var(--color-lime); outline-offset: 2px; border-radius: 8px; }
+.tnum { font-variant-numeric: lining-nums proportional-nums; }
+
+@keyframes typing { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+.typing-dot { animation: typing 1.1s infinite ease-in-out; }
+.typing-dot:nth-child(2) { animation-delay: .15s; }
+.typing-dot:nth-child(3) { animation-delay: .3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

@@ -1,0 +1,73 @@
+import { useEffect, useState } from "react";
+import { getWinProbability } from "../services/api";
+import type { WinProbabilityResponse } from "../types";
+import { Card, SectionTitle } from "./ui";
+
+export default function WinProbabilityCard({ matchId, simulated }: { matchId: string; simulated: boolean }) {
+  const [estimate, setEstimate] = useState<WinProbabilityResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setEstimate(null);
+    setError(null);
+    setLoading(true);
+    getWinProbability(matchId)
+      .then((result) => { if (active) setEstimate(result); })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "The estimate could not be loaded.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [matchId]);
+
+  return (
+    <Card>
+      <SectionTitle
+        title="Historical win-probability estimate"
+        hint="A statistical model estimate for the batting side during a T20 chase, not a certainty."
+      />
+      {loading ? (
+        <p role="status" className="text-sm text-mute">Calculating estimate…</p>
+      ) : estimate ? (
+        <>
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold">{estimate.batting_team}</p>
+              <p className="tnum text-4xl font-extrabold text-lime">{estimate.batting_team_probability.toFixed(1)}%</p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm font-semibold">{estimate.bowling_team}</p>
+              <p className="tnum text-2xl font-bold text-mute">{estimate.bowling_team_probability.toFixed(1)}%</p>
+            </div>
+          </div>
+          <div
+            className="mt-3 flex h-3 overflow-hidden rounded-full bg-bg2"
+            role="img"
+            aria-label={`${estimate.batting_team_probability.toFixed(1)} percent batting team estimate, ${estimate.bowling_team_probability.toFixed(1)} percent bowling team estimate`}
+          >
+            <div className="bg-lime transition-all" style={{ width: `${estimate.batting_team_probability}%` }} />
+            <div className="flex-1 bg-cyan" />
+          </div>
+          <p className="mt-3 text-sm text-mute">
+            {estimate.runs_required} needed from {estimate.balls_remaining} balls · {estimate.wickets_remaining} wickets left.
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-mute">{estimate.warning}</p>
+          <p className="mt-2 text-[11px] leading-relaxed text-mute">
+            Held-out Brier score {estimate.training.test_brier_score.toFixed(3)} vs {estimate.training.baseline_brier_score.toFixed(3)} baseline
+            {" "}({estimate.training.test_states.toLocaleString()} chase states across {estimate.training.test_matches.toLocaleString()} matches, {estimate.training.test_years[0]}–{estimate.training.test_years[1]}).
+            {" "}Lower scores are better.
+          </p>
+          <p className="mt-2 text-[11px] text-mute">
+            Data: <a className="underline underline-offset-2 hover:text-ink" href="https://cricsheet.org/" target="_blank" rel="noreferrer">Cricsheet</a>
+            {" "}· {estimate.training.attribution} · <a className="underline underline-offset-2 hover:text-ink" href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noreferrer">license</a>
+          </p>
+          {simulated && <p className="mt-2 text-xs font-semibold text-warn">This scorecard is simulated; this estimate is illustrative, not a live-match forecast.</p>}
+        </>
+      ) : (
+        <p role="status" className="text-sm leading-relaxed text-mute">{error}</p>
+      )}
+    </Card>
+  );
+}

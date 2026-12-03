@@ -1,0 +1,67 @@
+{
+  "model": "T20 chase logistic regression",
+  "features": [
+    "runs_required",
+    "balls_remaining",
+    "wickets_remaining",
+    "current_run_rate",
+    "required_run_rate",
+    "run_rate_gap",
+    "target",
+    "innings_progress"
+  ],
+  "means": [
+    91.09091838514323,
+    64.2386682783962,
+    7.265965444037503,
+    7.041717362133158,
+    10.796409201870537,
+    3.7546918397372404,
+    155.82471839837385,
+    0.45882777954567594
+  ],
+  "scales": [
+    49.481555177781225,
+    32.729592523476626,
+    2.311268346177707,
+    2.5413458798527073,
+    17.51067742340115,
+    17.83178698810933,
+    36.2310725973279,
+    0.27287969604104806
+  ],
+  "coefficients": [
+    -1.9712710431396463,
+    0.28013847643365514,
+    1.2453156563747452,
+    -0.5104269875290807,
+    -4.189791065595444,
+    -4.041597645116835,
+    0.6996198333362902,
+    -0.13436746447109732
+  ],
+  "intercept": -1.2265084955925312,
+  "training": {
+    "dataset": "Cricsheet T20 and T20I JSON ball-by-ball data, male matches",
+    "dataset_url": "https://cricsheet.org/downloads/t20s_json.zip",
+    "license": "Open Data Commons Attribution License (ODC-BY) 1.0",
+    "attribution": "Cricsheet (https://cricsheet.org/), ODC-BY 1.0",
+    "train_through_year": 2022,
+    "training_years": [
+      2005,
+      2022
+    ],
+    "test_years": [
+      2023,
+      2026
+    ],
+    "training_states": 166281,
+    "test_states": 201424,
+    "training_matches": 1534,
+    "test_matches": 1957,
+    "test_brier_score": 0.10400796629027498,
+    "baseline_brier_score": 0.24838749120512,
+    "test_log_loss": 0.32355548468452927,
+    "test_roc_auc": 0.9340188188340148
+  }
+}

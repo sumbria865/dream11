@@ -1,0 +1,19 @@
+{
+  "facts": [
+    { "id": "f1", "text": "A T20 innings is 20 overs, which is 120 legal balls." },
+    { "id": "f2", "text": "In a T20 innings, one bowler can bowl at most 4 overs." },
+    { "id": "f3", "text": "The Powerplay covers the first 6 overs of a T20 innings. Only two fielders may stand outside the 30-yard circle." },
+    { "id": "f4", "text": "A free hit follows a front-foot no-ball. The batter cannot be dismissed in most ways on that ball." },
+    { "id": "f5", "text": "Strike rate is runs per 100 balls. Economy rate is runs conceded per over." },
+    { "id": "f6", "text": "The first men's T20 World Cup was played in 2007 and was won by India." },
+    { "id": "f7", "text": "A golden duck means a batter is dismissed on the first ball they face." },
+    { "id": "f8", "text": "The first men's T20 international was played in 2005 between Australia and New Zealand." }
+  ],
+  "quiz": [
+    { "id": "q1", "question": "How many legal balls are bowled in a full T20 innings?", "options": ["100", "120", "150", "90"], "answer_index": 1, "explanation": "20 overs of 6 legal balls is 120." },
+    { "id": "q2", "question": "What is the most overs one bowler can bowl in a T20 innings?", "options": ["2", "3", "4", "5"], "answer_index": 2, "explanation": "A T20 bowler is limited to 4 overs." },
+    { "id": "q3", "question": "What does the batting side get after a front-foot no-ball?", "options": ["A bonus over", "A free hit", "A review", "A drinks break"], "answer_index": 1, "explanation": "The next ball is a free hit." },
+    { "id": "q4", "question": "What does RRR stand for?", "options": ["Real run rate", "Required run rate", "Recent run rate", "Run reduction rule"], "answer_index": 1, "explanation": "Required run rate is the runs per over the chasing team needs." },
+    { "id": "q5", "question": "Which team won the first men's T20 World Cup in 2007?", "options": ["Pakistan", "Australia", "India", "Sri Lanka"], "answer_index": 2, "explanation": "India won the 2007 final." }
+  ]
+}
