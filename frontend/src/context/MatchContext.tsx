@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import axios from "axios";
 import { askAssistant, clearChatHistory, getBundle, getChatHistory, listMatches, simplifyCommentary, type DataSource } from "../services/api";
 import { currentState, type MatchState } from "../lib/analysis";
 import { currentMomentum, type Momentum } from "../lib/momentum";
 import { uid } from "../lib/format";
+import { useAuth } from "./AuthContext";
 import type { ChatMessage, Level, Match, MatchBundle } from "../types";
 
 interface Ctx {
@@ -28,7 +30,20 @@ interface Ctx {
 
 const MatchCtx = createContext<Ctx | null>(null);
 
+function isUnauthorized(error: unknown) {
+  return axios.isAxiosError(error) && error.response?.status === 401;
+}
+
+function requestError(error: unknown) {
+  if (axios.isAxiosError<{ detail?: unknown }>(error)) {
+    if (typeof error.response?.data?.detail === "string") return error.response.data.detail;
+    if (!error.response) return "Could not reach the MatchMind backend. Check your connection and try again.";
+  }
+  return error instanceof Error ? error.message : "The match data could not be loaded.";
+}
+
 export function MatchProvider({ children }: { children: ReactNode }) {
+  const { refresh: refreshAuth } = useAuth();
   const [matches, setMatches] = useState<Match[]>([]);
   const [matchId, setMatchId] = useState<string>(() => localStorage.getItem("mm_match") ?? "");
   const [bundle, setBundle] = useState<MatchBundle | null>(null);
@@ -59,9 +74,17 @@ export function MatchProvider({ children }: { children: ReactNode }) {
         }
         setMatchId((cur) => (ms.some((m) => m.match_id === cur) ? cur : ms[0]?.match_id ?? ""));
       })
-      .catch((e) => { if (alive) { setError(String(e.message ?? e)); setLoading(false); } });
+      .catch((e) => {
+        if (!alive) return;
+        if (isUnauthorized(e)) {
+          void refreshAuth();
+          return;
+        }
+        setError(requestError(e));
+        setLoading(false);
+      });
     return () => { alive = false; };
-  }, [tick]);
+  }, [tick, refreshAuth]);
 
   useEffect(() => {
     if (source !== "sportmonks" && source !== "archive") return;
@@ -77,9 +100,17 @@ export function MatchProvider({ children }: { children: ReactNode }) {
     setError(null);
     getBundle(matchId, source)
       .then(({ bundle: b, source: src }) => { if (alive) { setBundle(b); setSource(src); setLoading(false); } })
-      .catch((e) => { if (alive) { setError(String(e.message ?? e)); setLoading(false); } });
+      .catch((e) => {
+        if (!alive) return;
+        if (isUnauthorized(e)) {
+          void refreshAuth();
+          return;
+        }
+        setError(requestError(e));
+        setLoading(false);
+      });
     return () => { alive = false; };
-  }, [matchId, tick]);
+  }, [matchId, source, tick, refreshAuth]);
 
   useEffect(() => {
     if (!matchId) return;
@@ -89,11 +120,16 @@ export function MatchProvider({ children }: { children: ReactNode }) {
       .then((history) => {
         if (alive) setChats((current) => ({ ...current, [matchId]: history }));
       })
-      .catch(() => {
-        if (alive) setChatHistoryError("Saved conversation history could not be loaded. Check your connection.");
+      .catch((error: unknown) => {
+        if (!alive) return;
+        if (isUnauthorized(error)) {
+          void refreshAuth();
+          return;
+        }
+        setChatHistoryError(requestError(error));
       });
     return () => { alive = false; };
-  }, [matchId]);
+  }, [matchId, refreshAuth]);
 
   const state = useMemo(() => (bundle ? currentState(bundle) : null), [bundle]);
   const momentum = useMemo(() => (bundle ? currentMomentum(bundle) : null), [bundle]);
@@ -112,10 +148,14 @@ export function MatchProvider({ children }: { children: ReactNode }) {
       setChatHistoryError(r.history_saved === false
         ? "This conversation was answered but could not be saved to your account."
         : null);
-    } catch {
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        void refreshAuth();
+        return;
+      }
       push({ id: uid(), role: "assistant", text: "I couldn't answer that just now. Check your connection and try again.", isError: true });
     } finally { setChatBusy(false); }
-  }, [bundle, level, matchId, chats, push]);
+  }, [bundle, level, matchId, chats, push, refreshAuth]);
 
   const simplify = useCallback(async (text: string) => {
     if (!bundle || !text.trim()) return;
@@ -127,17 +167,25 @@ export function MatchProvider({ children }: { children: ReactNode }) {
       setChatHistoryError(r.history_saved === false
         ? "This explanation was created but could not be saved to your account."
         : null);
-    } catch {
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        void refreshAuth();
+        return;
+      }
       push({ id: uid(), role: "assistant", text: "I couldn't simplify that just now. Try again in a moment.", isError: true });
     } finally { setChatBusy(false); }
-  }, [bundle, level, push]);
+  }, [bundle, level, push, refreshAuth]);
 
   const clearChat = async () => {
     try {
       await clearChatHistory(matchId);
       setChats((c) => ({ ...c, [matchId]: [] }));
       setChatHistoryError(null);
-    } catch {
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        void refreshAuth();
+        return;
+      }
       setChatHistoryError("Could not clear saved conversation history. Please try again.");
     }
   };

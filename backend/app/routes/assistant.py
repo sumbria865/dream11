@@ -167,11 +167,11 @@ async def ask(request: AskRequest, user: AuthUser = Depends(require_authenticate
                     "text": generated["answer"],
                     "kind": "ask",
                     "source": "gemini",
-                    "history_saved": history_saved,
                     "facts": facts,
                     "possible": generated["possible_reasons"],
                 },
             ])
+            response["history_saved"] = history_saved
             return response
         except Exception as exc:
             logger.exception("Gemini assistant request failed: %s", type(exc).__name__)

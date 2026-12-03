@@ -281,6 +281,25 @@ def test_assistant_endpoints_return_local_responses_without_gemini(authenticated
     assert "scores singles" in simplify.json()["simplified"].lower()
 
 
+def test_gemini_answer_is_returned_and_history_save_status_is_exposed(authenticated_client, monkeypatch):
+    from app.config import get_settings
+    from app.routes import assistant
+
+    async def generated_answer(**_kwargs):
+        return {"answer": "A verified model response.", "possible_reasons": []}
+
+    monkeypatch.setattr(get_settings(), "gemini_api_key", "test-key")
+    monkeypatch.setattr(assistant, "generate_answer", generated_answer)
+    response = authenticated_client.post(
+        "/api/assistant/ask",
+        json={"match_id": "ind-aus-t20-demo-1", "question": "Explain the current score"},
+    )
+    assert response.status_code == 200
+    assert response.json()["source"] == "gemini"
+    assert response.json()["answer"] == "A verified model response."
+    assert response.json()["history_saved"] is True
+
+
 def test_chat_history_is_private_and_can_be_cleared(authenticated_client, monkeypatch):
     monkeypatch.setattr(get_settings(), "gemini_api_key", "")
     match_id = "ind-aus-t20-demo-2"
@@ -391,6 +410,8 @@ def test_account_registration_login_and_logout(api_client):
         json={"email": "fan@example.com", "password": "another-secure-password"},
     )
     assert duplicate.status_code == 409
+    assert duplicate.json()["detail"] == "An account with this email already exists. Try signing in instead."
+    assert len(api_client.app.state.test_database.users.items) == 1
 
     api_client.cookies.clear()
     wrong_password = api_client.post(

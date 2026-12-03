@@ -121,6 +121,19 @@ available. The bundled historical T20 model powers chase estimates when the
 backend is available; unsupported match formats and DLS-revised chases are
 clearly reported rather than estimated.
 
+### Deploying frontend on Vercel with the Render backend
+
+The Vercel rewrite in `frontend/vercel.json` sends `/api/*` requests through
+the frontend's own origin to the Render API. This is important because browser
+session cookies otherwise may be blocked between the separate Vercel and
+Render sites. In Vercel, set `VITE_API_URL` to `/api` for Production and
+Preview, then redeploy. On Render, set `AUTH_COOKIE_SECURE=true` and
+`PUBLIC_APP_URL` to the exact Vercel site URL; add that same URL to
+`CORS_ORIGINS` if making direct cross-origin API calls. Keep `AUTH_SECRET`,
+MongoDB URI, and provider credentials only in Render's environment settings.
+After deploying, check `https://your-site.vercel.app/api/health`, then sign
+out and sign in again to receive a same-site session cookie.
+
 ## Regenerating demo data
 
 ```bash
