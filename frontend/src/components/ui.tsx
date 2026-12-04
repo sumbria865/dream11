@@ -1,10 +1,57 @@
-import type { ReactNode } from "react";
-import { AlertTriangle, Inbox, Loader2, RefreshCw } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AlertTriangle, ChevronDown, Inbox, Loader2, RefreshCw } from "lucide-react";
 import { cn } from "../lib/format";
 import type { AnswerSource } from "../types";
 
 export function Card({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={cn("rounded-2xl border border-line bg-card p-4 sm:p-5", className)}>{children}</section>;
+  return <section id={id} className={cn("rounded-2xl bg-card p-4 shadow-sm shadow-black/20 ring-1 ring-white/5 sm:p-5", className)}>{children}</section>;
+}
+
+export function Disclosure({
+  title,
+  children,
+  className,
+  contentClassName,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+  className?: string;
+  contentClassName?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const panelId = `disclosure-${useId()}`;
+
+  return (
+    <section className={cn("overflow-hidden rounded-2xl bg-card shadow-sm shadow-black/20 ring-1 ring-white/5", className)}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((current) => !current)}
+        className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left text-sm font-bold transition-colors hover:text-lime"
+      >
+        <span>{title}</span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-mute transition-transform duration-200", open && "rotate-180")} aria-hidden />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            id={panelId}
+            role="region"
+            initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className={cn("border-t border-line", contentClassName)}>{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
 }
 
 export function SectionTitle({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {

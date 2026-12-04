@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getWinProbability } from "../services/api";
 import type { WinProbabilityResponse } from "../types";
-import { Card, SectionTitle } from "./ui";
+import { Card, Disclosure, SectionTitle } from "./ui";
 
 export default function WinProbabilityCard({ matchId, simulated }: { matchId: string; simulated: boolean }) {
   const [estimate, setEstimate] = useState<WinProbabilityResponse | null>(null);
@@ -25,8 +25,8 @@ export default function WinProbabilityCard({ matchId, simulated }: { matchId: st
   return (
     <Card>
       <SectionTitle
-        title="Historical win-probability estimate"
-        hint="A statistical model estimate for the batting side during a T20 chase, not a certainty."
+        title="Win probability"
+        hint="Historical T20 chase estimate—not a certainty."
       />
       {loading ? (
         <p role="status" className="text-sm text-mute">Calculating estimate…</p>
@@ -54,15 +54,19 @@ export default function WinProbabilityCard({ matchId, simulated }: { matchId: st
             {estimate.runs_required} needed from {estimate.balls_remaining} balls · {estimate.wickets_remaining} wickets left.
           </p>
           <p className="mt-2 text-xs leading-relaxed text-mute">{estimate.warning}</p>
-          <p className="mt-2 text-[11px] leading-relaxed text-mute">
-            Held-out Brier score {estimate.training.test_brier_score.toFixed(3)} vs {estimate.training.baseline_brier_score.toFixed(3)} baseline
-            {" "}({estimate.training.test_states.toLocaleString()} chase states across {estimate.training.test_matches.toLocaleString()} matches, {estimate.training.test_years[0]}–{estimate.training.test_years[1]}).
-            {" "}Lower scores are better.
-          </p>
-          <p className="mt-2 text-[11px] text-mute">
-            Data: <a className="underline underline-offset-2 hover:text-ink" href="https://cricsheet.org/" target="_blank" rel="noreferrer">Cricsheet</a>
-            {" "}· {estimate.training.attribution} · <a className="underline underline-offset-2 hover:text-ink" href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noreferrer">license</a>
-          </p>
+          <Disclosure title="Model details & data" className="mt-3 rounded-xl bg-bg2 shadow-none ring-0" contentClassName="px-3 py-2.5">
+            <div className="space-y-2 text-xs leading-relaxed text-mute">
+              <p>
+                Held-out Brier score {estimate.training.test_brier_score.toFixed(3)} vs {estimate.training.baseline_brier_score.toFixed(3)} baseline.
+                {" "}Lower scores are better; tested on {estimate.training.test_states.toLocaleString()} chase states across {estimate.training.test_matches.toLocaleString()} matches
+                {" "}({estimate.training.test_years[0]}–{estimate.training.test_years[1]}).
+              </p>
+              <p>
+                Data: <a className="underline underline-offset-2 hover:text-ink" href="https://cricsheet.org/" target="_blank" rel="noreferrer">Cricsheet</a>
+                {" "}· {estimate.training.attribution} · <a className="underline underline-offset-2 hover:text-ink" href="https://opendatacommons.org/licenses/by/1-0/" target="_blank" rel="noreferrer">license</a>
+              </p>
+            </div>
+          </Disclosure>
           {simulated && <p className="mt-2 text-xs font-semibold text-warn">This scorecard is simulated; this estimate is illustrative, not a live-match forecast.</p>}
         </>
       ) : (

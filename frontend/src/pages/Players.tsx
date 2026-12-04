@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Swords } from "lucide-react";
 import PlayerCard from "../components/PlayerCard";
-import { EmptyState } from "../components/ui";
+import { Disclosure, EmptyState } from "../components/ui";
 import { useMatch } from "../context/MatchContext";
 import { cn } from "../lib/format";
 import type { Player } from "../types";
@@ -119,7 +119,7 @@ export default function Players() {
         {players.length === 0 ? (
           <EmptyState title="No player stats yet" body="The scorecard has no batting or bowling figures for this group yet." />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {players.map((player) => (
               <PlayerCard
                 key={player.player_id}
@@ -138,12 +138,8 @@ export default function Players() {
       </section>
 
       {a && b && a !== b && (
-        <details className="group rounded-2xl border border-line bg-card">
-          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-bold marker:hidden">
-            Compare two batters
-            <span className="ml-2 text-xs font-normal text-mute">Optional</span>
-          </summary>
-          <div className="border-t border-line p-4">
+        <Disclosure title={<>Compare two batters <span className="ml-2 text-xs font-normal text-mute">Optional</span></>}>
+          <div className="p-4">
             <div className="mb-4 grid grid-cols-2 gap-2">
               <label className="sr-only" htmlFor="compare-batter-a">First batter</label>
               <select
@@ -178,17 +174,12 @@ export default function Players() {
               </div>
             )}
           </div>
-        </details>
+        </Disclosure>
       )}
 
       {duelBatters.length > 0 && duelBowlers.length > 0 && (
-        <details className="group rounded-2xl border border-line bg-card">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-4 text-sm font-bold marker:hidden">
-            <Swords className="h-4 w-4 text-lime" aria-hidden />
-            Batter vs bowler
-            <span className="text-xs font-normal text-mute">This match only</span>
-          </summary>
-          <div className="border-t border-line p-4">
+        <Disclosure title={<><Swords className="h-4 w-4 text-lime" aria-hidden /> Batter vs bowler <span className="text-xs font-normal text-mute">This match only</span></>}>
+          <div className="p-4">
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1 block text-xs font-semibold text-mute">Batter</span>
@@ -225,7 +216,7 @@ export default function Players() {
               Calculated from deliveries in this match only. Career and historical matchup figures are not included.
             </p>
           </div>
-        </details>
+        </Disclosure>
       )}
     </div>
   );

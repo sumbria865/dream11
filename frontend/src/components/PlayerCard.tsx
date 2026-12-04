@@ -1,3 +1,4 @@
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { cn } from "../lib/format";
 import type { Player } from "../types";
@@ -9,6 +10,7 @@ interface PlayerCardProps {
 }
 
 export default function PlayerCard({ player, selected, onSelect }: PlayerCardProps) {
+  const reduceMotion = useReducedMotion();
   const batting = player.batting;
   const bowling = player.bowling;
   const hasBatted = batting && batting.status !== "yet_to_bat";
@@ -27,8 +29,8 @@ export default function PlayerCard({ player, selected, onSelect }: PlayerCardPro
 
   return (
     <article className={cn(
-      "overflow-hidden rounded-2xl border bg-card transition-colors",
-      selected ? "border-lime/70" : "border-line hover:border-line/80",
+      "overflow-hidden rounded-2xl bg-card shadow-sm shadow-black/20 ring-1 transition-[box-shadow,ring-color,transform] duration-200",
+      selected ? "ring-lime/60 shadow-lg shadow-lime/5" : "ring-white/5 hover:-translate-y-0.5 hover:shadow-lg",
     )}>
       <button
         type="button"
@@ -59,45 +61,58 @@ export default function PlayerCard({ player, selected, onSelect }: PlayerCardPro
         </div>
       </button>
 
-      {selected && (
-        <div id={panelId} role="region" aria-label={`${player.name} match details`} className="border-t border-line px-3 pb-3 pt-3">
-          {hasBatted && (
-            <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-mute">Batting</p>
-              <div className="grid grid-cols-2 gap-2">
-                <Stat label="Runs (balls)" value={`${batting.runs} (${batting.balls})`} />
-                <Stat label="Scoring speed" value={batting.strike_rate.toFixed(1)} />
-                <Stat label="Fours" value={String(batting.fours)} />
-                <Stat label="Sixes" value={String(batting.sixes)} />
+      <AnimatePresence initial={false}>
+        {selected && (
+        <motion.div
+          id={panelId}
+          role="region"
+          aria-label={`${player.name} match details`}
+          initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+          animate={{ height: "auto", opacity: 1 }}
+          exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeInOut" }}
+          className="overflow-hidden border-t border-line"
+        >
+          <div className="px-3 pb-3 pt-3">
+            {hasBatted && (
+              <div>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-mute">Batting</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Stat label="Runs (balls)" value={`${batting.runs} (${batting.balls})`} />
+                  <Stat label="Scoring speed" value={batting.strike_rate.toFixed(1)} />
+                  <Stat label="Fours" value={String(batting.fours)} />
+                  <Stat label="Sixes" value={String(batting.sixes)} />
+                </div>
+                <p className={cn("mt-2 text-xs font-semibold", batting.status === "not_out" ? "text-ok" : "text-mute")}>
+                  {status}{batting.dismissal ? ` · ${batting.dismissal}` : ""}
+                </p>
               </div>
-              <p className={cn("mt-2 text-xs font-semibold", batting.status === "not_out" ? "text-ok" : "text-mute")}>
-                {status}{batting.dismissal ? ` · ${batting.dismissal}` : ""}
-              </p>
-            </div>
-          )}
+            )}
 
-          {!hasBatted && batting && (
-            <p className="text-sm text-mute">{status}. No batting figures yet.</p>
-          )}
+            {!hasBatted && batting && (
+              <p className="text-sm text-mute">{status}. No batting figures yet.</p>
+            )}
 
-          {bowling && (
-            <div className={cn(hasBatted && "mt-4 border-t border-line pt-3")}>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-mute">Bowling</p>
-              <div className="grid grid-cols-2 gap-2">
-                <Stat label="Wickets · runs" value={`${bowling.wickets} · ${bowling.runs}`} />
-                <Stat label="Overs" value={bowling.overs} />
-                <Stat label="Runs per over" value={bowling.economy.toFixed(1)} />
-                <Stat label="Dot balls" value={String(bowling.dots)} />
-                <Stat label="Maidens" value={String(bowling.maidens)} />
+            {bowling && (
+              <div className={cn(hasBatted && "mt-4 border-t border-line pt-3")}>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-mute">Bowling</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Stat label="Wickets · runs" value={`${bowling.wickets} · ${bowling.runs}`} />
+                  <Stat label="Overs" value={bowling.overs} />
+                  <Stat label="Runs per over" value={bowling.economy.toFixed(1)} />
+                  <Stat label="Dot balls" value={String(bowling.dots)} />
+                  <Stat label="Maidens" value={String(bowling.maidens)} />
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {!hasBatted && !bowling && (
-            <p className="text-sm text-mute">No scorecard figures yet.</p>
-          )}
-        </div>
-      )}
+            {!hasBatted && !bowling && (
+              <p className="text-sm text-mute">No scorecard figures yet.</p>
+            )}
+          </div>
+        </motion.div>
+        )}
+      </AnimatePresence>
     </article>
   );
 }

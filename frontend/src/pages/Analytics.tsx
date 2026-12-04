@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Card, SectionTitle, SourceTag } from "../components/ui";
+import { Card, Disclosure, SectionTitle, SourceTag } from "../components/ui";
 import { RunProgressionChart, RunRateChart } from "../components/Charts";
 import MomentumChart from "../components/MomentumChart";
 import OverTable from "../components/OverTable";
@@ -8,6 +8,7 @@ import MatchScenarios from "../components/MatchScenarios";
 import WinProbabilityCard from "../components/WinProbabilityCard";
 import { useMatch } from "../context/MatchContext";
 import { overSummaries } from "../lib/analysis";
+import { leadSentence } from "../lib/format";
 import { useAnswer } from "../lib/useAnswer";
 
 export default function Analytics() {
@@ -27,7 +28,14 @@ export default function Analytics() {
 
       <Card>
         <SectionTitle title="Match story" action={<SourceTag source={data?.source} />} />
-        <p className="text-sm leading-relaxed sm:text-base">{loading || !data ? "Reading the last five overs" : data.answer}</p>
+        <p className="text-sm leading-relaxed sm:text-base">
+          {loading || !data ? "Reading the last five overs…" : leadSentence(data.answer)}
+        </p>
+        {data && leadSentence(data.answer) !== data.answer && (
+          <Disclosure title="Full match story" className="mt-3 rounded-xl bg-bg2 shadow-none ring-0" contentClassName="px-3 py-2.5">
+            <p className="text-sm leading-relaxed text-mute">{data.answer}</p>
+          </Disclosure>
+        )}
       </Card>
 
       <MatchScenarios bundle={bundle} />

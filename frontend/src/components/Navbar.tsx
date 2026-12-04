@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext";
 
 /** Top bar. On mobile it carries the logo and match picker; on desktop just the picker. */
 export default function Navbar() {
-  const { source } = useMatch();
+  const { source, lastUpdated } = useMatch();
   const { logout } = useAuth();
   const [logoutError, setLogoutError] = useState("");
 
@@ -56,7 +56,9 @@ export default function Navbar() {
           </p>
         )}
         {source === "sportmonks" && (
-          <p role="status" className="text-xs font-semibold text-ok">Live provider · refreshes every 15 seconds</p>
+          <p role="status" className="text-xs font-semibold text-ok">
+            Live · {lastUpdated ? `updated ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(lastUpdated)}` : "updating"} · refreshes every 15 seconds
+          </p>
         )}
       </div>
     </header>

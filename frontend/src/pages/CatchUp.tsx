@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bookmark, BookmarkCheck, ChevronDown, Clock3, RefreshCw, Trash2 } from "lucide-react";
-import { Card, EmptyState, ErrorState, SectionTitle, SourceTag } from "../components/ui";
+import { Bookmark, BookmarkCheck, Clock3, RefreshCw, Trash2 } from "lucide-react";
+import { Card, Disclosure, EmptyState, ErrorState, SectionTitle, SourceTag } from "../components/ui";
 import EventHighlight from "../components/EventHighlight";
 import MatchTimeline from "../components/MatchTimeline";
 import FactsPanel from "../components/FactsPanel";
 import { useMatch } from "../context/MatchContext";
 import { CATCHUP_OPTIONS, getCatchup } from "../services/api";
-import { cn, fmt1 } from "../lib/format";
+import { cn, fmt1, leadSentence } from "../lib/format";
 import type { CatchupResponse, MatchEvent } from "../types";
 import type { CatchupKey } from "../lib/localAssistant";
 
@@ -148,14 +148,18 @@ export default function CatchUp() {
               <Tile label="Run rate" value={fmt1(data.stats.run_rate)} />
               <Tile label="Fours / sixes" value={`${data.stats.fours} / ${data.stats.sixes}`} />
             </div>
-            <p className="mt-4 text-sm leading-relaxed sm:text-base">{data.summary}</p>
+            <p className="mt-4 text-sm leading-relaxed sm:text-base">{leadSentence(data.summary)}</p>
+            {leadSentence(data.summary) !== data.summary && (
+              <Disclosure title="Full recap" className="mt-3 rounded-xl bg-bg2 shadow-none ring-0" contentClassName="px-3 py-2.5">
+                <p className="text-sm leading-relaxed text-mute">{data.summary}</p>
+              </Disclosure>
+            )}
             {data.bullets.length > 0 && (
-              <details className="mt-3 rounded-xl bg-bg2 px-3 py-2.5">
-                <summary className="cursor-pointer text-sm font-bold text-lime">More detail</summary>
-                <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-mute">
+              <Disclosure title="More detail" className="mt-3 rounded-xl bg-bg2 shadow-none ring-0" contentClassName="px-3 py-2.5">
+                <ul className="list-disc space-y-1.5 pl-5 text-sm text-mute">
                   {data.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
                 </ul>
-              </details>
+              </Disclosure>
             )}
           </>
         )}
@@ -224,19 +228,15 @@ export default function CatchUp() {
         )}
       </Card>
 
-      <details className="group rounded-2xl border border-line bg-card">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 font-bold marker:hidden">
-          <span>Event timeline & cricket quiz</span>
-          <ChevronDown className="h-4 w-4 text-mute transition-transform group-open:rotate-180" aria-hidden />
-        </summary>
-        <div className="grid gap-4 border-t border-line p-4 lg:grid-cols-2">
-          <Card className="border-0 p-0 shadow-none">
+      <Disclosure title="Event timeline & cricket quiz">
+        <div className="grid gap-4 p-4 lg:grid-cols-2">
+          <Card className="border-0 p-0 shadow-none ring-0">
             <SectionTitle title="Event timeline" />
             <MatchTimeline events={events} newestFirst />
           </Card>
           <FactsPanel />
         </div>
-      </details>
+      </Disclosure>
     </div>
   );
 }

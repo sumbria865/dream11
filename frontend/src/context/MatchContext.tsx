@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import axios from "axios";
 import { askAssistant, clearChatHistory, getBundle, getChatHistory, listMatches, simplifyCommentary, type DataSource } from "../services/api";
 import { currentState, type MatchState } from "../lib/analysis";
@@ -15,6 +15,7 @@ interface Ctx {
   state: MatchState | null;
   momentum: Momentum | null;
   loading: boolean;
+  lastUpdated: number | null;
   error: string | null;
   source: DataSource;
   reload: () => void;
@@ -48,6 +49,8 @@ export function MatchProvider({ children }: { children: ReactNode }) {
   const [matchId, setMatchId] = useState<string>(() => localStorage.getItem("mm_match") ?? "");
   const [bundle, setBundle] = useState<MatchBundle | null>(null);
   const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
+  const previousMatchId = useRef(matchId);
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState<DataSource>("local");
   const [level, setLevelState] = useState<Level>(() => (localStorage.getItem("mm_level") as Level) || "regular");
@@ -68,6 +71,7 @@ export function MatchProvider({ children }: { children: ReactNode }) {
         if (ms.length === 0) {
           setMatchId("");
           setBundle(null);
+          setLastUpdated(null);
           setLoading(false);
           setError(null);
           return;
@@ -95,11 +99,20 @@ export function MatchProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!matchId) return;
     localStorage.setItem("mm_match", matchId);
+    if (previousMatchId.current !== matchId) setLastUpdated(null);
+    previousMatchId.current = matchId;
     let alive = true;
     setLoading(true);
     setError(null);
     getBundle(matchId, source)
-      .then(({ bundle: b, source: src }) => { if (alive) { setBundle(b); setSource(src); setLoading(false); } })
+      .then(({ bundle: b, source: src }) => {
+        if (alive) {
+          setBundle(b);
+          setSource(src);
+          setLastUpdated(Date.now());
+          setLoading(false);
+        }
+      })
       .catch((e) => {
         if (!alive) return;
         if (isUnauthorized(e)) {
@@ -191,7 +204,7 @@ export function MatchProvider({ children }: { children: ReactNode }) {
   };
 
   const value: Ctx = {
-    matches, matchId, setMatchId, bundle, state, momentum, loading, error, source,
+    matches, matchId, setMatchId, bundle, state, momentum, loading, lastUpdated, error, source,
     reload: () => setTick((t) => t + 1), level, setLevel, chat, chatBusy,
     chatHistoryError, ask, simplify, clearChat,
   };

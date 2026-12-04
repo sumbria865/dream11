@@ -5,12 +5,12 @@ import ScoreCard from "../components/ScoreCard";
 import MatchStats from "../components/MatchStats";
 import { BallLegend } from "../components/BallDots";
 import DeliveryReplay from "../components/DeliveryReplay";
-import { Card, SectionTitle, SourceTag } from "../components/ui";
+import { Card, Disclosure, SectionTitle, SourceTag } from "../components/ui";
 import { suggestedQuestions } from "../components/AIChat";
 import { EVENT_STYLE } from "../components/EventHighlight";
 import { useMatch } from "../context/MatchContext";
 import { getSummary } from "../services/api";
-import { cn } from "../lib/format";
+import { cn, leadSentence } from "../lib/format";
 import type { SummaryResponse } from "../types";
 
 export default function Dashboard() {
@@ -29,6 +29,7 @@ export default function Dashboard() {
   if (!bundle || !state) return null;
   const key = bundle.events.filter((e) => e.importance !== "low").slice(-3).reverse();
   const team = bundle.match.team_batting.name;
+  const summaryLead = summary ? leadSentence(summary.text) : "Reading the match…";
 
   return (
     <div className="space-y-6">
@@ -72,19 +73,21 @@ export default function Dashboard() {
         <div className="space-y-5">
           <ScoreCard />
           <DeliveryReplay bundle={bundle} />
-          <details className="group rounded-2xl border border-line bg-card">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-bold">
-              Delivery colours <span className="ml-1 text-xs font-normal text-mute">What the dots mean</span>
-            </summary>
-            <div className="border-t border-line px-4 py-3"><BallLegend /></div>
-          </details>
+          <Disclosure title={<>Delivery colours <span className="ml-1 text-xs font-normal text-mute">What the dots mean</span></>} contentClassName="px-4 py-3">
+            <BallLegend />
+          </Disclosure>
           <MatchStats />
         </div>
 
         <div className="space-y-5">
           <Card>
-            <SectionTitle title="Match at a glance" action={<SourceTag source={summary?.source} />} />
-            <p className="text-sm leading-relaxed sm:text-base">{summary ? summary.text : "Reading the match…"}</p>
+            <SectionTitle title="Match snapshot" action={<SourceTag source={summary?.source} />} />
+            <p className="text-sm leading-relaxed sm:text-base">{summaryLead}</p>
+            {summary && summaryLead !== summary.text && (
+              <Disclosure title="Full match insight" className="mt-3 rounded-xl bg-bg2 shadow-none ring-0" contentClassName="px-3 py-2.5">
+                <p className="text-sm leading-relaxed text-mute">{summary.text}</p>
+              </Disclosure>
+            )}
             <Link to="/explainer" className="mt-3 inline-flex text-xs font-bold text-lime hover:underline">Ask about this match</Link>
           </Card>
 
@@ -106,11 +109,8 @@ export default function Dashboard() {
             </ul>
           </Card>
 
-          <details className="group rounded-2xl border border-line bg-card">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-bold">
-              Ask a quick question <span className="ml-1 text-xs font-normal text-mute">Optional</span>
-            </summary>
-            <div className="border-t border-line p-4">
+          <Disclosure title={<>Ask a quick question <span className="ml-1 text-xs font-normal text-mute">Optional</span></>}>
+            <div className="p-4">
               <div className="flex flex-wrap gap-2">
                 {suggestedQuestions(team).slice(0, 3).map((question) => (
                   <button
@@ -123,7 +123,7 @@ export default function Dashboard() {
                 ))}
               </div>
             </div>
-          </details>
+          </Disclosure>
         </div>
       </div>
     </div>
