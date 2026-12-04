@@ -18,7 +18,9 @@ export default function PlayerCard({ player, selected, onSelect }: PlayerCardPro
     ? "Still batting"
     : batting?.status === "out"
       ? "Out"
-      : "Yet to bat";
+      : batting?.status === "yet_to_bat"
+        ? "Yet to bat"
+        : "No figures yet";
   const panelId = `player-details-${player.player_id}`;
   const initials = player.name
     .split(/\s+/)

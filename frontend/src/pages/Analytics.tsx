@@ -12,7 +12,7 @@ import { leadSentence } from "../lib/format";
 import { useAnswer } from "../lib/useAnswer";
 
 export default function Analytics() {
-  const { bundle, level } = useMatch();
+  const { bundle, level, state } = useMatch();
   const overs = useMemo(() => (bundle ? overSummaries(bundle) : []), [bundle]);
   const { data, loading } = useAnswer(bundle, "What changed in the last five overs?", level);
   if (!bundle) return null;
@@ -40,7 +40,11 @@ export default function Analytics() {
 
       <MatchScenarios bundle={bundle} />
 
-      <WinProbabilityCard matchId={bundle.match.match_id} simulated={bundle.match.demo_mode} />
+      <WinProbabilityCard
+        matchId={bundle.match.match_id}
+        simulated={bundle.match.demo_mode}
+        stateKey={state ? `${state.score}:${state.wickets}:${state.legalBalls}:${state.target}:${state.totalOvers}` : "unknown"}
+      />
 
       <div>
         <SectionTitle title="Score trends" hint="Tap a chart to explore the innings." />

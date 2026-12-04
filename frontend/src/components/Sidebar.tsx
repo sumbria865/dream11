@@ -1,18 +1,21 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
-import { BarChart3, History, Home, LogOut, Map, Sparkles, Users } from "lucide-react";
+import { BarChart3, CalendarDays, History, Home, LogOut, Map, Sparkles, Users } from "lucide-react";
 import { cn } from "../lib/format";
 import { useAuth } from "../context/AuthContext";
 import { sendVerificationEmail } from "../services/auth";
 
-export const NAV = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/explainer", label: "AI Explainer", icon: Sparkles },
-  { to: "/analytics", label: "Analytics", icon: BarChart3 },
-  { to: "/players", label: "Players", icon: Users },
-  { to: "/catchup", label: "Catch-up", icon: History },
-  { to: "/roadmap", label: "Features", icon: Map },
-];
+const HOME = { to: "/", label: "Home", icon: Home };
+const MATCHES = { to: "/matches", label: "Matches", icon: CalendarDays };
+const EXPLAINER = { to: "/explainer", label: "AI Explainer", icon: Sparkles };
+const PLAYERS = { to: "/players", label: "Players", icon: Users };
+const ANALYTICS = { to: "/analytics", label: "Analytics", icon: BarChart3 };
+const CATCHUP = { to: "/catchup", label: "Catch-up", icon: History };
+const FEATURES = { to: "/roadmap", label: "Features", icon: Map };
+
+export const NAV = [HOME, MATCHES, EXPLAINER, PLAYERS, ANALYTICS, CATCHUP, FEATURES];
+export const MOBILE_NAV = [HOME, MATCHES, PLAYERS, EXPLAINER];
+export const MORE_NAV = [ANALYTICS, CATCHUP, FEATURES];
 
 export function Logo() {
   return (

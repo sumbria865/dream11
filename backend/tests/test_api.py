@@ -253,6 +253,96 @@ def test_catchup_windows_return_frontend_contract(authenticated_client):
         assert isinstance(data["event_sequence_numbers"], list)
 
 
+def test_assistant_state_uses_current_score_and_suppresses_first_innings_rrr():
+    from app.routes.assistant import _match_state
+
+    state = _match_state({
+        "match": {
+            "phase": "innings",
+            "current_score": {"runs": 98, "wickets": 2, "overs": "10.2", "legal_balls": 62},
+            "chase": {"target": 200, "overs": 20},
+            "dls": None,
+            "team_batting": {"name": "Team A"},
+        },
+        "deliveries": [{"legal_ball_no": 55, "score_after": 79, "wickets_after": 1}],
+    })
+
+    assert state["score"] == 98
+    assert state["wickets"] == 2
+    assert state["overs"] == "10.2"
+    assert state["is_chase"] is False
+    assert state["runs_needed"] is None
+    assert state["required_rate"] is None
+
+
+def test_catchup_counts_no_balls_as_batter_balls_but_not_wides():
+    bundle = {
+        "match": {
+            "phase": "chase",
+            "chase": {"target": 100, "overs": 20},
+            "dls": None,
+            "team_batting": {"name": "Team A"},
+        },
+        "deliveries": [
+            {
+                "batter": "Batter A", "bowler": "Bowler A", "runs_bat": 0, "extras": 1,
+                "extra_type": "wide", "is_legal": False, "legal_ball_no": 0, "over": 1,
+                "total_runs": 1, "score_after": 1, "wickets_after": 0, "wicket": None,
+            },
+            {
+                "batter": "Batter A", "bowler": "Bowler A", "runs_bat": 1, "extras": 1,
+                "extra_type": "no_ball", "is_legal": False, "legal_ball_no": 0, "over": 1,
+                "total_runs": 2, "score_after": 3, "wickets_after": 0, "wicket": None,
+            },
+        ],
+        "events": [],
+    }
+
+    result = cricket_data.build_catchup(bundle, "innings", "regular")
+
+    assert any(bullet.startswith("Batter A scored 1 off 1 balls") for bullet in result["bullets"])
+
+
+def test_sportmonks_delivery_separates_bowler_extras_from_leg_byes():
+    deliveries = sportmonks._normalize_deliveries({
+        "id": 42,
+        "balls": [{
+            "ball": "0.1",
+            "runs": 0,
+            "extras": {"no_ball": 1, "leg_bye": 2, "runs": 3},
+            "extra_runs": 3,
+            "total_runs": 3,
+            "batsman": "Batter A",
+            "non_striker": "Batter B",
+            "bowler": "Bowler A",
+        }],
+    }, [])
+
+    assert deliveries[0]["extras"] == 3
+    assert deliveries[0]["bowler_runs"] == 1
+
+
+def test_catchup_required_rate_is_null_after_the_target_is_reached():
+    bundle = {
+        "match": {
+            "phase": "chase",
+            "chase": {"target": 1, "overs": 20},
+            "dls": None,
+            "team_batting": {"name": "Team A"},
+        },
+        "deliveries": [{
+            "batter": "Batter A", "bowler": "Bowler A", "runs_bat": 1, "extras": 0,
+            "extra_type": None, "is_legal": True, "legal_ball_no": 1, "over": 1,
+            "total_runs": 1, "score_after": 1, "wickets_after": 0, "wicket": None,
+        }],
+        "events": [],
+    }
+
+    result = cricket_data.build_catchup(bundle, "innings", "regular")
+
+    assert result["stats"]["rrr_end"] is None
+
+
 def test_assistant_endpoints_return_local_responses_without_gemini(authenticated_client, monkeypatch):
     from app.config import get_settings
 

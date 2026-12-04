@@ -40,12 +40,14 @@ export function stateFrom(match: Match, deliveries: Delivery[]): MatchState {
   const legal = last?.legal_ball_no ?? 0;
   const { target, overs } = targetAt(match, legal);
   const ballsRemaining = Math.max(overs * 6 - legal, 0);
-  const runsRequired = Math.max(target - score, 0);
+  const runsRequired = match.phase === "innings" ? 0 : Math.max(target - score, 0);
   return {
     score, wickets, legalBalls: legal, overs: oversDisplay(legal), target, totalOvers: overs,
     runsRequired, ballsRemaining, wicketsRemaining: 10 - wickets,
     crr: legal ? r1((score / legal) * 6) : 0,
-    rrr: ballsRemaining > 0 ? r1((runsRequired / ballsRemaining) * 6) : null,
+    rrr: match.phase !== "innings" && runsRequired > 0 && ballsRemaining > 0
+      ? r1((runsRequired / ballsRemaining) * 6)
+      : null,
   };
 }
 
@@ -73,7 +75,7 @@ export function currentState(b: MatchBundle): MatchState {
     crr: legalBalls ? r1((current.runs / legalBalls) * 6) : 0,
     rrr: b.match.phase === "innings"
       ? null
-      : ballsRemaining > 0 ? r1((runsRequired / ballsRemaining) * 6) : null,
+      : runsRequired > 0 && ballsRemaining > 0 ? r1((runsRequired / ballsRemaining) * 6) : null,
   };
 }
 
@@ -120,12 +122,12 @@ export function windowSummary(b: MatchBundle, nBalls: number, label?: string): W
   inWin.forEach((d) => {
     const bt = batters.get(d.batter) ?? { runs: 0, balls: 0 };
     bt.runs += d.runs_bat;
-    if (d.is_legal) bt.balls += 1;
+    if (d.extra_type !== "wide") bt.balls += 1;
     batters.set(d.batter, bt);
     const bw = bowlers.get(d.bowler) ?? { balls: 0, runs: 0, wickets: 0 };
     if (d.is_legal) bw.balls += 1;
-    bw.runs += d.runs_bat + (d.extra_type === "wide" || d.extra_type === "no_ball" ? d.extras : 0);
-    if (d.wicket) bw.wickets += 1;
+    bw.runs += bowlerConcededRuns(d);
+    if (d.wicket && d.wicket.kind !== "run_out") bw.wickets += 1;
     bowlers.set(d.bowler, bw);
   });
 
@@ -150,13 +152,22 @@ export function windowSummary(b: MatchBundle, nBalls: number, label?: string): W
 }
 
 export function rrrAt(match: Match, score: number, legal: number): number | null {
+  if (match.phase === "innings") return null;
   const { target, overs } = targetAt(match, legal);
   const balls = overs * 6 - legal;
-  if (balls <= 0) return null;
-  return r1(((target - score) / balls) * 6);
+  const runsRequired = target - score;
+  if (balls <= 0 || runsRequired <= 0) return null;
+  return r1((runsRequired / balls) * 6);
 }
 
 // ---------- over by over ----------
+function bowlerConcededRuns(delivery: Delivery): number {
+  if (typeof delivery.bowler_runs === "number") return delivery.bowler_runs;
+  return delivery.runs_bat + (
+    delivery.extra_type === "wide" || delivery.extra_type === "no_ball" ? delivery.extras : 0
+  );
+}
+
 export interface OverSummary {
   over: number;
   bowler: string;
@@ -198,7 +209,9 @@ export function overSummaries(b: MatchBundle): OverSummary[] {
       dots: balls.filter((d) => d.is_legal && d.total_runs === 0 && !d.wicket).length,
       legalBalls,
       extras: balls.reduce((s, d) => s + d.extras, 0),
-      economy: legalBalls ? r1((runs / legalBalls) * 6) : 0,
+      economy: legalBalls
+        ? r1((balls.reduce((sum, delivery) => sum + bowlerConcededRuns(delivery), 0) / legalBalls) * 6)
+        : 0,
       scoreAfter: last.score_after,
       wicketsAfter: last.wickets_after,
       legalAfter: last.legal_ball_no,

@@ -1,12 +1,32 @@
 import { useMemo, useState } from "react";
-import { Swords } from "lucide-react";
+import { Search, Swords } from "lucide-react";
 import PlayerCard from "../components/PlayerCard";
 import { Disclosure, EmptyState } from "../components/ui";
 import { useMatch } from "../context/MatchContext";
 import { cn } from "../lib/format";
 import type { Player } from "../types";
 
-type PlayerGroup = "bat" | "bowl";
+type PlayerGroup = "all" | "bat" | "bowl";
+const PLAYER_ROLES = [
+  ["all", "All roles"],
+  ["batter", "Batters"],
+  ["bowler", "Bowlers"],
+  ["all-rounder", "All-rounders"],
+  ["wicketkeeper", "Wicketkeepers"],
+] as const;
+
+type PlayerRoleFilter = typeof PLAYER_ROLES[number][0];
+
+function matchesRole(player: Player, filter: PlayerRoleFilter) {
+  if (filter === "all") return true;
+  const role = player.role.toLowerCase();
+  if (filter === "wicketkeeper") return /wicket.?keeper|keeper/.test(role);
+  if (filter === "all-rounder") return /all.?rounder/.test(role) || Boolean(player.batting && player.bowling);
+  if (filter === "batter") {
+    return /batter|batsman/.test(role) || Boolean(player.batting && !player.bowling);
+  }
+  return /bowler/.test(role) || Boolean(player.bowling && !player.batting);
+}
 
 function CompareStat({ label, a, b, fmt = (n: number) => String(n) }: {
   label: string;
@@ -25,8 +45,11 @@ function CompareStat({ label, a, b, fmt = (n: number) => String(n) }: {
 
 export default function Players() {
   const { bundle } = useMatch();
-  const [group, setGroup] = useState<PlayerGroup>("bat");
+  const [group, setGroup] = useState<PlayerGroup>("all");
   const [expandedPlayer, setExpandedPlayer] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [selectedTeam, setSelectedTeam] = useState("all");
+  const [selectedRole, setSelectedRole] = useState<PlayerRoleFilter>("all");
   const [aName, setA] = useState("");
   const [bName, setB] = useState("");
   const [matchupBatter, setMatchupBatter] = useState("");
@@ -45,6 +68,18 @@ export default function Players() {
       .sort((a, b) => (b.bowling?.wickets ?? 0) - (a.bowling?.wickets ?? 0)),
     [bundle, bowlingTeamShort],
   );
+  const allPlayers = bundle?.players ?? [];
+  const visiblePlayers = useMemo(() => {
+    const sourcePlayers = group === "all" ? allPlayers : group === "bat" ? batters : bowlers;
+    const query = search.trim().toLowerCase();
+    return sourcePlayers.filter((player) => {
+      const matchesSearch = !query
+        || `${player.name} ${player.team} ${player.role}`.toLowerCase().includes(query);
+      return matchesSearch
+        && (selectedTeam === "all" || player.team === selectedTeam)
+        && matchesRole(player, selectedRole);
+    });
+  }, [allPlayers, batters, bowlers, group, search, selectedRole, selectedTeam]);
   if (!bundle) return null;
 
   const battingTeam = bundle.match.team_batting;
@@ -52,8 +87,6 @@ export default function Players() {
   const notOut = batters.filter((player) => player.batting?.status === "not_out");
   const a = batters.find((player) => player.name === (aName || notOut[0]?.name)) ?? batters[0];
   const b = batters.find((player) => player.name === (bName || notOut[1]?.name)) ?? batters[1];
-  const players = group === "bat" ? batters : bowlers;
-  const yetToBat = batters.filter((player) => player.batting?.status === "yet_to_bat");
   const duelBatters = [...new Set(bundle.deliveries.map((delivery) => delivery.batter))];
   const duelBowlers = [...new Set(bundle.deliveries.map((delivery) => delivery.bowler))];
   const selectedBatter = duelBatters.includes(matchupBatter) ? matchupBatter : duelBatters[0] ?? "";
@@ -80,8 +113,8 @@ export default function Players() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-lime">Match centre</p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Player performance</h1>
-            <p className="mt-1 text-sm text-mute">Batting, bowling and head-to-head figures from this match.</p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Match players</h1>
+            <p className="mt-1 text-sm text-mute">Search the selected match roster and compare its scorecard figures.</p>
           </div>
           <span className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-mute">
             {bundle.match.demo_mode ? "Sample match" : "Match stats"}
@@ -90,8 +123,9 @@ export default function Players() {
       </header>
 
       <section aria-label="Match players">
-        <div className="mb-3 flex gap-2" role="tablist" aria-label="Player group">
+        <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Player group">
           {([
+            ["all", "All players"],
             ["bat", `Batting · ${battingTeam.short}`],
             ["bowl", `Bowling · ${bowlingTeam.short}`],
           ] as const).map(([key, label]) => (
@@ -116,11 +150,65 @@ export default function Players() {
           ))}
         </div>
 
-        {players.length === 0 ? (
-          <EmptyState title="No player stats yet" body="The scorecard has no batting or bowling figures for this group yet." />
+        <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_minmax(9rem,0.65fr)_minmax(9rem,0.65fr)]">
+          <label className="relative block">
+            <span className="sr-only">Search players</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mute" aria-hidden />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setExpandedPlayer(null);
+              }}
+              placeholder="Search name or role"
+              className="min-h-11 w-full rounded-xl border border-line bg-bg2 py-2 pl-9 pr-3 text-sm text-ink placeholder:text-mute"
+            />
+          </label>
+          <label>
+            <span className="sr-only">Filter by team</span>
+            <select
+              value={selectedTeam}
+              onChange={(event) => {
+                setSelectedTeam(event.target.value);
+                setExpandedPlayer(null);
+              }}
+              className="w-full rounded-xl border border-line bg-bg2 px-3 py-2 text-sm text-ink"
+            >
+              <option value="all">All teams</option>
+              {[...new Set(allPlayers.map((player) => player.team))].filter(Boolean).map((team) => (
+                <option key={team} value={team}>
+                  {team === battingTeam.short ? battingTeam.name : team === bowlingTeam.short ? bowlingTeam.name : team}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">Filter by role</span>
+            <select
+              value={selectedRole}
+              onChange={(event) => {
+                const nextRole = PLAYER_ROLES.find(([value]) => value === event.target.value)?.[0];
+                if (nextRole) setSelectedRole(nextRole);
+                setExpandedPlayer(null);
+              }}
+              className="w-full rounded-xl border border-line bg-bg2 px-3 py-2 text-sm text-ink"
+            >
+              {PLAYER_ROLES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {visiblePlayers.length === 0 ? (
+          <EmptyState
+            title={allPlayers.length === 0 ? "No players available" : "No players match these filters"}
+            body={allPlayers.length === 0
+              ? "Player details aren’t available for this match."
+              : "Try another search, team or role."}
+          />
         ) : (
           <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {players.map((player) => (
+            {visiblePlayers.map((player) => (
               <PlayerCard
                 key={player.player_id}
                 player={player}
@@ -129,11 +217,6 @@ export default function Players() {
               />
             ))}
           </div>
-        )}
-        {group === "bat" && yetToBat.length > 0 && (
-          <p className="mt-3 text-xs text-mute">
-            Yet to bat: {yetToBat.map((player) => player.name).join(", ")}
-          </p>
         )}
       </section>
 

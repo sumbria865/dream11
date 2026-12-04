@@ -1,6 +1,6 @@
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Navigate } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { MatchProvider, useMatch } from "./context/MatchContext";
 import { useAuth } from "./context/AuthContext";
 import AuthPage from "./pages/AuthPage";
@@ -8,15 +8,15 @@ import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
 import BottomNav from "./components/BottomNav";
 import Footer from "./components/Footer";
-import FloatingAssistant from "./components/FloatingAssistant";
 import { ErrorState, LoadingState } from "./components/ui";
-import Dashboard from "./pages/Dashboard";
-import Explainer from "./pages/Explainer";
-import Analytics from "./pages/Analytics";
-import Players from "./pages/Players";
-import CatchUp from "./pages/CatchUp";
-import Roadmap from "./pages/Roadmap";
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from "./pages/AccountRecovery";
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Explainer = lazy(() => import("./pages/Explainer"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+const Players = lazy(() => import("./pages/Players"));
+const CatchUp = lazy(() => import("./pages/CatchUp"));
+const Matches = lazy(() => import("./pages/Matches"));
+const Roadmap = lazy(() => import("./pages/Roadmap"));
 
 export default function App() {
   const { status, user, error: authError, refresh } = useAuth();
@@ -66,6 +66,7 @@ export default function App() {
 
 function MatchApp() {
   const { loading, error, bundle, reload, source } = useMatch();
+  const location = useLocation();
 
   return (
     <div className="flex min-h-screen">
@@ -77,7 +78,7 @@ function MatchApp() {
             <ErrorState message={error} onRetry={reload} />
           ) : loading && !bundle ? (
             <LoadingState />
-          ) : !bundle ? (
+          ) : !bundle && location.pathname !== "/matches" ? (
             <div className="mx-auto my-16 max-w-lg rounded-2xl border border-line bg-card p-6 text-center">
               <h1 className="text-xl font-extrabold">No live matches right now</h1>
               <p className="mt-2 text-sm leading-relaxed text-mute">
@@ -94,20 +95,22 @@ function MatchApp() {
               </button>
             </div>
           ) : (
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/explainer" element={<Explainer />} />
-              <Route path="/analytics" element={<Analytics />} />
-              <Route path="/players" element={<Players />} />
-              <Route path="/catchup" element={<CatchUp />} />
-              <Route path="/roadmap" element={<Roadmap />} />
-              <Route path="*" element={<Dashboard />} />
-            </Routes>
+            <Suspense fallback={<LoadingState label="Loading page" />}>
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/matches" element={<Matches />} />
+                <Route path="/explainer" element={<Explainer />} />
+                <Route path="/analytics" element={<Analytics />} />
+                <Route path="/players" element={<Players />} />
+                <Route path="/catchup" element={<CatchUp />} />
+                <Route path="/roadmap" element={<Roadmap />} />
+                <Route path="*" element={<Dashboard />} />
+              </Routes>
+            </Suspense>
           )}
         </main>
         <Footer />
       </div>
-      <FloatingAssistant />
       <BottomNav />
     </div>
   );

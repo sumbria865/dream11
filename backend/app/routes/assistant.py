@@ -65,24 +65,31 @@ def _match_state(bundle: dict) -> dict:
     deliveries = bundle["deliveries"]
     match = bundle["match"]
     last = deliveries[-1] if deliveries else {}
-    legal_balls = last.get("legal_ball_no", 0)
-    score = last.get("score_after", 0)
-    wickets = last.get("wickets_after", 0)
+    current = match.get("current_score") or {}
+    legal_balls = current.get("legal_balls", last.get("legal_ball_no", 0))
+    score = current.get("runs", last.get("score_after", 0))
+    wickets = current.get("wickets", last.get("wickets_after", 0))
+    is_chase = match.get("phase") == "chase" or last.get("innings", 1) > 1
     chase = match["chase"]
     dls = match.get("dls")
     target, overs = chase["target"], chase["overs"]
     if dls and legal_balls <= dls["interruption_after_balls"]:
         target, overs = dls["original_target"], dls["original_overs"]
     balls_left = max(overs * 6 - legal_balls, 0)
-    runs_needed = max(target - score, 0)
+    runs_needed = max(target - score, 0) if is_chase else None
     current_rate = round(score / legal_balls * 6, 1) if legal_balls else 0
-    required_rate = round(runs_needed / balls_left * 6, 1) if balls_left else None
+    required_rate = (
+        round(runs_needed / balls_left * 6, 1)
+        if is_chase and runs_needed and balls_left
+        else None
+    )
     return {
         "team": match["team_batting"]["name"],
         "score": score,
         "wickets": wickets,
-        "overs": f"{legal_balls // 6}.{legal_balls % 6}",
+        "overs": current.get("overs", f"{legal_balls // 6}.{legal_balls % 6}"),
         "legal_balls": legal_balls,
+        "is_chase": is_chase,
         "target": target,
         "total_overs": overs,
         "balls_left": balls_left,
@@ -100,29 +107,47 @@ async def ask(request: AskRequest, user: AuthUser = Depends(require_authenticate
     question = request.question.strip()
     query = question.lower()
     team = state["team"]
-    if state["runs_needed"]:
+    if not state["is_chase"]:
+        answer = (
+            f"{team} are {state['score']}/{state['wickets']} after {state['overs']} overs, "
+            f"scoring at {state['current_rate']:.1f} runs per over. The chase target and "
+            "required rate are not yet in play."
+        )
+    elif state["runs_needed"] and state["balls_left"]:
         answer = (
             f"{team} are {state['score']}/{state['wickets']} after {state['overs']} overs. "
             f"They need {state['runs_needed']} runs from {state['balls_left']} balls, "
             f"with {state['wickets_left']} wickets left."
+        )
+    elif state["runs_needed"]:
+        answer = (
+            f"{team} finished on {state['score']}/{state['wickets']} after {state['overs']} overs, "
+            f"{state['runs_needed']} runs short of the target."
         )
     else:
         answer = f"{team} have reached the target with {state['score']}/{state['wickets']} after {state['overs']} overs."
 
     facts = [
         f"{team}: {state['score']}/{state['wickets']} after {state['overs']} overs",
-        f"Target: {state['target']} in {state['total_overs']} overs",
-        f"Runs needed: {state['runs_needed']} from {state['balls_left']} balls",
+        f"Current rate: {state['current_rate']:.1f} runs per over",
     ]
+    if state["is_chase"]:
+        facts.extend([
+            f"Target: {state['target']} in {state['total_overs']} overs",
+            f"Runs needed: {state['runs_needed']} from {state['balls_left']} balls",
+        ])
     possible_reasons = []
 
     if "run rate" in query or "rrr" in query or "required rate" in query:
         required = state["required_rate"]
-        answer += (
-            f" The required rate is {required:.1f} runs per over."
-            if required is not None
-            else " No balls remain, so there is no required rate to calculate."
-        )
+        if not state["is_chase"]:
+            answer += " The required rate only applies once a target is set."
+        else:
+            answer += (
+                f" The required rate is {required:.1f} runs per over."
+                if required is not None
+                else " The target is reached or no balls remain, so there is no required rate to calculate."
+            )
         answer += " Run rate means runs scored or needed per over."
     elif "wicket" in query or "score" in query or "situation" in query or "happening" in query:
         answer += f" The current scoring rate is {state['current_rate']:.1f} runs per over."
@@ -201,6 +226,19 @@ async def ask(request: AskRequest, user: AuthUser = Depends(require_authenticate
 async def summarize(request: SummaryRequest):
     bundle = await get_bundle(request.match_id)
     state = _match_state(bundle)
+    if not state["is_chase"]:
+        text = (
+            f"{state['team']} are {state['score']}/{state['wickets']} after {state['overs']} overs, "
+            f"scoring at {state['current_rate']:.1f} runs per over. The chase target and required "
+            "rate are not yet in play."
+        )
+        return {"text": text, "source": "local"}
+    if state["runs_needed"] and not state["balls_left"]:
+        text = (
+            f"{state['team']} finished on {state['score']}/{state['wickets']} after {state['overs']} overs, "
+            f"{state['runs_needed']} runs short of the target."
+        )
+        return {"text": text, "source": "local"}
     required = (
         f"{state['required_rate']:.1f} runs per over"
         if state["required_rate"] is not None

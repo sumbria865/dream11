@@ -7,9 +7,9 @@ It contains everything needed to build the backend without seeing the earlier co
 
 ## 0. Where we are
 
-**Done (Day 1):** the complete React + TypeScript + Vite frontend, all five screens, the exact colour palette, responsive layout, charts, animations, simulated ball-by-ball data and an offline assistant. It builds cleanly (`npm run build`) and was tested in a browser on mobile and desktop widths with no console errors.
+**Current state:** React + TypeScript + Vite frontend, FastAPI backend, account flows, MongoDB persistence, optional Gemini explanations, simulated ball-by-ball data, analytics, player comparison, match discovery, and a Sportmonks live-data integration.
 
-**To do:** FastAPI backend, MongoDB Atlas, Gemini integration, connect the frontend, tests, deployment (Render + Vercel).
+**Provider boundary:** the current Sportmonks integration supplies live scores and individual fixture details, not a verified upcoming schedule or completed-match archive. The UI must keep unsupported schedule/history states explicit and must not invent fixtures or results.
 
 **Project brief (original PRD):** AI cricket companion. Three promises: "Catch me up", "Explain it to me", "Show me why it matters". Python calculates all numbers. Gemini only turns verified numbers into plain-language explanations and must never invent facts.
 
@@ -73,9 +73,9 @@ Reference implementation: `frontend/src/lib/analysis.ts` and `frontend/src/lib/m
 - Overs display: `f"{legal // 6}.{legal % 6}"`.
 - **Target in force** at `legal` balls: if `match.dls` exists and `legal <= dls.interruption_after_balls` use `dls.original_target/original_overs`, otherwise `match.chase.target/overs` (the current, possibly revised values).
 - `balls_remaining = max(overs*6 - legal, 0)`, `runs_required = max(target - score, 0)`, `wickets_remaining = 10 - wickets`.
-- `crr = round(score / legal * 6, 1)` (0 if no balls). `rrr = round(runs_required / balls_remaining * 6, 1)` or `None` if no balls remain.
+- `crr = round(score / legal * 6, 1)` (0 if no balls). `rrr = round(runs_required / balls_remaining * 6, 1)` while chasing with runs still required; it is `None` during the first innings, after the target is reached, or when no balls remain.
 - **Window (last N overs = last N×6 legal balls):** `start = max(0, end_legal - N*6)`. Include a legal delivery if `legal_ball_no > start`; include a non-legal delivery (wide or no-ball) if `legal_ball_no >= start`. Catch-up windows: `2` is 12 balls, `5` is 30, `10` is 60, `innings` is all balls. Window stats: runs, wickets, fours, sixes, dots (legal, zero runs, no wicket), run rate, start and end score, required rate at start and end, wicket deliveries, per-batter runs and balls, per-bowler balls, runs and wickets.
-- Bowler runs conceded = `runs_bat` + wide/no-ball extras (leg byes are not charged to the bowler).
+- Batter balls faced exclude wides and include no-balls. Bowler runs conceded = `runs_bat` + wide/no-ball extras (leg byes are not charged to the bowler); run-outs are not credited as bowler wickets.
 - Strike rate = `runs / balls * 100` (1 decimal). Economy = `runs / balls * 6` (1 decimal).
 
 ### Momentum formula (internal indicator, not an official statistic and not a prediction)

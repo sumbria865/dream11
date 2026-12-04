@@ -26,7 +26,8 @@ export function momentumAt(bundle: MatchBundle, cutLegal: number): Momentum {
   const score = last?.score_after ?? 0;
   const legal = last?.legal_ball_no ?? 0;
   const rrr = rrrAt(bundle.match, score, legal);
-  const need = rrr ?? 0.0001;
+  const chasing = bundle.match.phase !== "innings";
+  const need = rrr ?? 0;
   const w = windowSummary(sub, WINDOW);
 
   const recentRR = w.runRate;
@@ -42,8 +43,8 @@ export function momentumAt(bundle: MatchBundle, cutLegal: number): Momentum {
 
   const f: MomentumFactor[] = [
     {
-      key: "recent", label: "Recent scoring vs required", weight: 0.35,
-      value: rrr === null ? 0 : clamp((recentRR - need) / need),
+      key: "recent", label: chasing ? "Recent scoring vs required" : "Recent scoring", weight: 0.35,
+      value: rrr === null || need === 0 ? 0 : clamp((recentRR - need) / need),
       detail: `${recentRR.toFixed(1)} runs per over in the last ${w.legalBalls} balls vs ${rrr?.toFixed(1) ?? "n/a"} required`,
       contribution: 0,
     },
@@ -61,14 +62,14 @@ export function momentumAt(bundle: MatchBundle, cutLegal: number): Momentum {
     },
     {
       key: "partnership", label: "Current partnership pace", weight: 0.1,
-      value: rrr === null ? 0 : clamp((pRR - need) / need),
+      value: rrr === null || need === 0 ? 0 : clamp((pRR - need) / need),
       detail: `${pRuns} runs off ${pBalls} balls (${pRR.toFixed(1)} per over)`,
       contribution: 0,
     },
     {
       key: "feasibility", label: "Required rate and balls left", weight: 0.15,
-      value: rrr === null ? 0 : clamp(1 - rrr / 12),
-      detail: rrr === null ? "No balls remaining" : `${rrr.toFixed(1)} per over needed`,
+      value: !chasing || rrr === null ? 0 : clamp(1 - rrr / 12),
+      detail: !chasing ? "The first innings is in progress" : rrr === null ? "No balls remain or the target is reached" : `${rrr.toFixed(1)} per over needed`,
       contribution: 0,
     },
   ];

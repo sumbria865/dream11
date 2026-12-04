@@ -60,6 +60,7 @@ export interface Delivery {
   bowler: string;
   runs_bat: number;
   extras: number;
+  bowler_runs?: number;
   extra_type: "wide" | "no_ball" | "leg_bye" | null;
   total_runs: number;
   is_legal: boolean;

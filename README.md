@@ -4,19 +4,20 @@
 
 MatchMind explains a cricket match instead of only showing the scoreboard: what you missed, what is happening, and why a moment matters. Stack: React + TypeScript + Vite (frontend), FastAPI + MongoDB Atlas (backend), Gemini assistant, and an optional Sportmonks live-data integration.
 
-**Status: the app has email/password accounts, analytics, a ball-by-ball demo replay, and a Sportmonks Cricket API v2 integration. Configure a private provider token to load live fixtures; without one, the app uses clearly labeled bundled demo data.**
+**Status: the app has email/password accounts, analytics, a ball-by-ball demo replay, and a Sportmonks Cricket API v2 integration. Configure a private provider token to load live fixtures; without one, the app uses clearly labeled bundled sample data.**
 See `docs/HANDOFF.md` for the full plan and API contract.
 
-> All match data is **simulated** and every player name is fictional. The UI labels it "DEMO MATCH — SIMULATED DATA".
+> Bundled sample scorecards are simulated and use fictional player names. Provider data is shown only when the configured integration supplies it.
 
 ## What works today
 
 | Screen | Route | Highlights |
 |---|---|---|
 | Home / dashboard | `/` | Scoreboard, chase rails, ball-by-ball demo replay, current batters and bowler, match summary and key events |
+| Matches | `/matches` | Provider-confirmed live fixtures, searchable scorecards, and explicit unavailable states for schedules and completed results |
 | AI Explainer | `/explainer` | Chat, beginner/regular/expert levels, commentary simplifier, confirmed facts separated from possible reasons |
 | Analytics | `/analytics` | Run progression, run-rate chart, historical T20 chase win-probability estimate, momentum indicator, turning points, pressure meter, what-if simulator and over-by-over table |
-| Players | `/players` | Player cards, visual batter comparison, this-match batter-vs-bowler figures |
+| Players | `/players` | Searchable match roster, team/role filters, player cards, batter comparison and this-match batter-vs-bowler figures |
 | Catch-up | `/catchup` | Visual recap, saved key moments, event timeline, facts and quiz |
 | Features | `/roadmap` | See only the features available in this build and their demo-data limitations |
 
@@ -28,8 +29,9 @@ signed-in user and match, and expires after 90 days. Email verification and
 password reset use Resend when `RESEND_API_KEY`, `EMAIL_FROM`, and
 `PUBLIC_APP_URL` are configured.
 
-Set `SPORTMONKS_API_TOKEN` in `backend/.env` to load Sportmonks livescores and
-fixture details. Without this token, the app uses two simulated demo matches:
+Set `SPORTMONKS_API_TOKEN` in `backend/.env` to load Sportmonks live scores and
+fixture details. The current integration does not provide upcoming schedules
+or a completed-match archive. Without this token, the app uses two simulated demo matches:
 a chase at **164/4 after 18.2 overs needing 196**, and a rain-affected chase
 with a simulated revised target. Account registration and sign-in always
 require MongoDB.
@@ -67,6 +69,13 @@ app bundle.
 
 Player cards use initials rather than portraits, so sample player names are not presented as real people.
 
+The Matches page only labels provider-confirmed live fixtures as live. Upcoming
+fixtures and completed results are not fabricated when the configured provider
+does not supply those records. Historical player form, favorites, alerts, and a
+personalized dashboard need additional historical data or account-preference
+storage and are not available in this build. Player comparisons, momentum,
+score trends, and AI explanations use the selected match data only.
+
 ## Run the frontend locally
 
 Requirements: Node.js 20 or newer.
@@ -91,7 +100,7 @@ MATCHMIND/
 │   ├── index.html, vite.config.ts, tsconfig*.json, vercel.json, .env.example
 │   └── src/
 │       ├── main.tsx, App.tsx, index.css, types.ts
-│       ├── pages/        Dashboard, Explainer, Analytics, Players, CatchUp
+│       ├── pages/        Dashboard, Matches, Explainer, Analytics, Players, CatchUp
 │       ├── components/   ScoreCard, MatchStats, BallDots, AIChat, Charts, MomentumChart,
 │       │                 PlayerCard, MatchTimeline, EventHighlight, DLSCard, OverTable,
 │       │                 FactsPanel, Navbar, Sidebar, BottomNav, FloatingAssistant, MatchSelector, ui

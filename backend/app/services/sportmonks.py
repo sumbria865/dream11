@@ -224,6 +224,13 @@ def _normalize_deliveries(fixture: dict, boards: list[dict]) -> list[dict]:
                 extra_type = key
                 break
         extras = _as_int(ball.get("extra_runs") or extras_info.get("runs"))
+        has_penalty_breakdown = any(key in extras_info for key in ("wide", "no_ball"))
+        bowler_extras = (
+            _as_int(extras_info.get("wide")) + _as_int(extras_info.get("no_ball"))
+            if has_penalty_breakdown
+            else extras if extra_type in ("wide", "no_ball") else 0
+        )
+        bowler_runs = runs_bat + bowler_extras
         total_runs = _as_int(ball.get("total_runs"), runs_bat + extras)
         is_legal = extra_type != "wide" and extra_type != "no_ball"
         if is_legal:
@@ -258,6 +265,7 @@ def _normalize_deliveries(fixture: dict, boards: list[dict]) -> list[dict]:
             "bowler": _player_name_from_ball(ball, "bowler", "bowler_id"),
             "runs_bat": runs_bat,
             "extras": extras,
+            "bowler_runs": bowler_runs,
             "extra_type": extra_type,
             "total_runs": total_runs,
             "is_legal": is_legal,

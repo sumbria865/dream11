@@ -136,22 +136,25 @@ def build_catchup(bundle: dict, window: str, level: str) -> dict:
     target_end, overs_end = _target_at(bundle["match"], end_legal)
     balls_start = max(overs_start * 6 - start_legal, 0)
     balls_end = max(overs_end * 6 - end_legal, 0)
-    rrr_start = round(max(target_start - start_score, 0) / balls_start * 6, 1) if balls_start else None
-    rrr_end = round(max(target_end - end_score, 0) / balls_end * 6, 1) if balls_end else None
+    is_chase = bundle["match"].get("phase") != "innings"
+    rrr_start = (
+        round((target_start - start_score) / balls_start * 6, 1)
+        if is_chase and balls_start and target_start > start_score
+        else None
+    )
+    rrr_end = (
+        round((target_end - end_score) / balls_end * 6, 1)
+        if is_chase and balls_end and target_end > end_score
+        else None
+    )
     team = bundle["match"]["team_batting"]["name"]
     label = "full innings" if window == "innings" else f"last {window} overs"
 
     batter_runs: dict[str, dict[str, int]] = {}
-    bowler_stats: dict[str, dict[str, int]] = {}
     for delivery in included:
         batter = batter_runs.setdefault(delivery["batter"], {"runs": 0, "balls": 0})
         batter["runs"] += delivery["runs_bat"]
-        batter["balls"] += int(delivery["is_legal"])
-        bowler = bowler_stats.setdefault(delivery["bowler"], {"runs": 0, "balls": 0})
-        bowler["runs"] += delivery["runs_bat"] + (
-            delivery["extras"] if delivery["extra_type"] in ("wide", "no_ball") else 0
-        )
-        bowler["balls"] += int(delivery["is_legal"])
+        batter["balls"] += int(delivery["extra_type"] != "wide")
 
     bullets = []
     for delivery in included:

@@ -24,6 +24,16 @@ function facts(b: MatchBundle) {
 
 export function localSummary(b: MatchBundle, level: Level): SummaryResponse {
   const { s, w, chasing, m } = facts(b);
+  if (b.match.phase === "innings") {
+    const text = `${chasing} are ${s.score}/${s.wickets} after ${s.overs} overs, scoring at ${s.crr.toFixed(1)} runs per over. ${w.runs} runs came in the last five overs, with ${w.wickets} wickets lost. The chase target and required rate are not yet in play.`;
+    return { text: level === "expert" ? `${text} Internal momentum indicator: ${m.score}/100 (${m.label.toLowerCase()}).` : text, source: "local" };
+  }
+  if (s.runsRequired > 0 && s.ballsRemaining === 0) {
+    return {
+      text: `${chasing} finished on ${s.score}/${s.wickets}, ${s.runsRequired} runs short of the target.`,
+      source: "local",
+    };
+  }
   const perOver = s.rrr !== null ? s.rrr.toFixed(1) : "n/a";
   const base = `${chasing} need ${plural(s.runsRequired, "run")} from ${plural(s.ballsRemaining, "ball")} with ${plural(s.wicketsRemaining, "wicket")} in hand. The required rate is ${perOver} per over against ${s.crr.toFixed(1)} so far.`;
   const extra = lv(
@@ -38,14 +48,15 @@ export function localSummary(b: MatchBundle, level: Level): SummaryResponse {
 export function localAsk(b: MatchBundle, question: string, level: Level): AskResponse {
   const q = question.toLowerCase();
   const { s, w, part, chasing, m } = facts(b);
+  const isChase = b.match.phase !== "innings";
   const { striker, nonStriker } = batterAtCrease(b);
   const mk = (answer: string, confirmed: string[], possible: string[] = []): AskResponse => ({
     answer, confirmed_facts: confirmed, possible_reasons: possible, source: "local",
   });
   const baseFacts = [
     `${chasing} ${s.score}/${s.wickets} after ${s.overs} overs`,
-    `Target ${s.target} in ${s.totalOvers} overs`,
-    `Need ${s.runsRequired} from ${s.ballsRemaining} balls`,
+    `Current run rate ${s.crr.toFixed(1)} per over`,
+    ...(isChase ? [`Target ${s.target} in ${s.totalOvers} overs`, `Need ${s.runsRequired} from ${s.ballsRemaining} balls`] : []),
   ];
 
   // Score notation, e.g. "what does 164/4 mean"
@@ -113,7 +124,7 @@ export function localAsk(b: MatchBundle, question: string, level: Level): AskRes
     const bw = b.players.find((p) => p.bowling && p.name === b.deliveries[b.deliveries.length - 1]?.bowler);
     return mk(
       `I can't know the captain's actual thinking, because that isn't in the match data. What I can show are the facts and some common reasons for a bowling change.`,
-      [`Current bowler: ${bw?.name ?? "unknown"}${bw?.bowling ? ` (${bw.bowling.overs} overs, ${bw.bowling.runs} runs, ${bw.bowling.wickets} wickets)` : ""}`, ...baseFacts.slice(2)],
+      [`Current bowler: ${bw?.name ?? "unknown"}${bw?.bowling ? ` (${bw.bowling.overs} overs, ${bw.bowling.runs} runs, ${bw.bowling.wickets} wickets)` : ""}`, ...baseFacts.slice(isChase ? 2 : 0)],
       [
         "A fresh bowler against a batter who has just come in or is set.",
         "Saving a bowler's remaining overs for the final overs.",
@@ -124,6 +135,18 @@ export function localAsk(b: MatchBundle, question: string, level: Level): AskRes
   }
 
   if (/pressure|under pressure|why is .*(losing|struggl)/.test(q) || (/why/.test(q) && /(rate|increas)/.test(q))) {
+    if (!isChase) {
+      return mk(
+        `${chasing} are ${s.score}/${s.wickets} after ${s.overs} overs, scoring at ${s.crr.toFixed(1)} per over. ${w.wickets} wickets fell in the last five overs. There is no chase target or required rate during the first innings.`,
+        [`${chasing}: ${s.score}/${s.wickets}`, `Current rate ${s.crr.toFixed(1)}`, `Last five overs: ${w.runs} runs, ${w.wickets} wickets`],
+      );
+    }
+    if (s.runsRequired > 0 && s.ballsRemaining === 0) {
+      return mk(
+        `${chasing} finished on ${s.score}/${s.wickets}, ${s.runsRequired} runs short of the target.`,
+        baseFacts,
+      );
+    }
     const pace = s.rrr !== null ? s.rrr.toFixed(1) : "n/a";
     const text = lv(
       level,
@@ -145,6 +168,12 @@ export function localAsk(b: MatchBundle, question: string, level: Level): AskRes
   }
 
   if (/what changed|last (five|5)|recent|momentum/.test(q)) {
+    if (!isChase) {
+      return mk(
+        `In the last 5 overs ${chasing} scored ${w.runs} runs and lost ${plural(w.wickets, "wicket")}, with ${w.fours} fours and ${w.sixes} sixes. The current rate is ${s.crr.toFixed(1)} per over; no chase rate applies yet. ${lv(level, "", "", `Internal momentum indicator: ${m.score}/100 (${m.label.toLowerCase()}); it is not an official statistic.`)}`.trim(),
+        [`Last 5 overs: ${w.runs}/${w.wickets}`, `Current rate ${s.crr.toFixed(1)} per over`],
+      );
+    }
     return mk(
       `In the last 5 overs ${chasing} scored ${w.runs} runs and lost ${plural(w.wickets, "wicket")}, with ${w.fours} fours and ${w.sixes} sixes. The required rate moved from ${w.rrrStart?.toFixed(1) ?? "n/a"} to ${w.rrrEnd?.toFixed(1) ?? "n/a"}. ${lv(level, "A higher required rate means the batters must score faster to win.", "", `Internal momentum indicator: ${m.score}/100 (${m.label.toLowerCase()}); it is an analytical aid, not an official statistic.`)}`.trim(),
       [`Last 5 overs: ${w.runs}/${w.wickets}`, `Required rate ${w.rrrStart?.toFixed(1)} to ${w.rrrEnd?.toFixed(1)}`],
@@ -163,6 +192,15 @@ export function localAsk(b: MatchBundle, question: string, level: Level): AskRes
   }
 
   if (/next over|important|how big/.test(q)) {
+    if (!isChase) {
+      return mk(
+        `The next over can change the scoring pace and wicket position. ${chasing} are ${s.score}/${s.wickets} after ${s.overs} overs, at ${s.crr.toFixed(1)} runs per over.`,
+        baseFacts,
+      );
+    }
+    if (s.ballsRemaining === 0) {
+      return mk(localSummary(b, level).text, baseFacts);
+    }
     return mk(
       `The next over matters because ${chasing} need ${s.runsRequired} from ${s.ballsRemaining} balls. ${lv(level, "If they score less than the required amount, the next one gets even harder.", "A big over here would pull the required rate down quickly.", `A 12-run over would bring the required rate down to ${((s.runsRequired - 12) / Math.max(s.ballsRemaining - 6, 1) * 6).toFixed(1)}.`)}`,
       baseFacts,
