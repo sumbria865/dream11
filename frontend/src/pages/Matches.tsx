@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
+import { RefreshCw, Search } from "lucide-react";
 import { useMatch } from "../context/MatchContext";
 import { cn } from "../lib/format";
 import { EmptyState } from "../components/ui";
@@ -66,7 +66,7 @@ function MatchCard({ match, live, onOpen }: { match: Match; live: boolean; onOpe
 }
 
 export default function Matches() {
-  const { matches, source, lastUpdated, setMatchId } = useMatch();
+  const { matches, source, lastUpdated, setMatchId, reload } = useMatch();
   const navigate = useNavigate();
   const [tab, setTab] = useState<MatchTab>("live");
   const [search, setSearch] = useState("");
@@ -184,10 +184,34 @@ export default function Matches() {
                 />
               )
             ) : (
-              <EmptyState
-                title="No live feed is connected"
-                body="This view only labels matches as live when the provider confirms a live feed. Available scorecards are shown separately."
-              />
+              <div className="space-y-3">
+                <EmptyState
+                  title={source === "archive"
+                    ? "No live fixtures returned"
+                    : source === "offline"
+                      ? "Live data service unavailable"
+                      : source === "api"
+                        ? "No provider-confirmed live feed"
+                        : "Live feed not configured"}
+                  body={source === "archive"
+                    ? "Sportmonks is connected, but its latest live-feed check returned no fixtures. Sample scorecards below are not live."
+                    : source === "offline"
+                      ? "The backend could not be reached. Available sample scorecards are shown below."
+                      : source === "api"
+                        ? "The backend supplied scorecards but did not confirm a live provider feed."
+                        : "Connect the backend to a live provider to see live fixtures. Sample scorecards below are not live."}
+                />
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={reload}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-bg2 px-4 py-2 text-sm font-bold text-ink transition-colors hover:bg-card"
+                  >
+                    <RefreshCw className="h-4 w-4" aria-hidden />
+                    Check live feed again
+                  </button>
+                </div>
+              </div>
             )}
 
             {availableRecords.length > 0 && (
